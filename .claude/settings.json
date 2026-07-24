@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make check)",
+      "Bash(make db-migrate)",
+      "Bash(make db-seed)",
+      "Bash(bash scripts/*)",
+      "Bash(node --check *)",
+      "Bash(npx wrangler dev*)",
+      "Bash(npx wrangler d1 execute * --local*)"
+    ],
+    "deny": [
+      "Bash(npx wrangler deploy*)",
+      "Bash(npx wrangler d1 * --remote*)",
+      "Read(.env)",
+      "Read(.dev.vars)"
+    ]
+  }
+}

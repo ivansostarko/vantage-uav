@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <title>VANTAGE UAV — real-world UAV operations platform</title>
+  <meta name="description" content="Open-source browser UAV flight simulator on real-world 3D maps. Free flight, missions, racing, dogfight and live multiplayer. Cloudflare Workers + D1."/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛩️</text></svg>"/>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="/css/main.css"/>
+</head>
+<body>
+
+  <!-- boot veil -->
+  <div id="boot-veil">
+    <div class="logo">VANTAGE <b>UAV</b></div>
+    <div class="spin"></div>
+    <div class="sub">ESTABLISHING UPLINK</div>
+  </div>
+
+  <!-- ═══ AUTH ═══ -->
+  <section id="screen-auth" class="screen">
+    <div class="auth-brand">
+      <h1>VANTAGE<br/><b>UAV</b></h1>
+      <p>A real-world UAV operations platform in your browser. Twelve airframes — quads to MALE fixed-wings — over live 3D city maps. Missions, racing circuits, dogfights and shared multiplayer airspace.</p>
+      <div class="feat">
+        <span>REAL 3D MAPS</span><span>12 AIRFRAMES</span><span>LIVE MULTIPLAYER</span>
+        <span>RACE LEADERBOARDS</span><span>OPEN SOURCE</span>
+      </div>
+    </div>
+    <div class="auth-card">
+      <form id="auth-form" autocomplete="off">
+        <div class="auth-tabs">
+          <button type="button" id="auth-tab-login" class="active">SIGN IN</button>
+          <button type="button" id="auth-tab-register">REGISTER</button>
+        </div>
+        <p id="auth-hint">Welcome back, pilot.</p>
+        <div id="auth-error"></div>
+        <div class="field">
+          <label for="auth-user">USERNAME</label>
+          <input id="auth-user" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_.\-]+" placeholder="callsign"/>
+        </div>
+        <div class="field">
+          <label for="auth-pass">PASSWORD</label>
+          <input id="auth-pass" type="password" required minlength="6" placeholder="••••••••"/>
+        </div>
+        <button class="btn primary" id="auth-submit" type="submit">SIGN IN</button>
+        <button class="btn ghost" id="auth-guest" type="button">CONTINUE AS GUEST</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ═══ OPERATIONS MENU ═══ -->
+  <section id="screen-menu" class="screen">
+    <header class="topbar">
+      <span class="logo">VANTAGE <b>UAV</b></span>
+      <span class="ver">v2.0.0</span>
+      <span class="grow"></span>
+      <span id="net-state" data-state="">LINKING…</span>
+      <button class="topbtn" id="btn-settings">⚙ SETTINGS</button>
+      <button class="topbtn" id="btn-logout">SIGN OUT</button>
+    </header>
+
+    <div class="menu-grid">
+      <!-- left: operations -->
+      <div class="col col-left">
+        <div class="card" style="flex:1">
+          <div class="panel-title">OPERATIONS</div>
+          <div id="ops-list"></div>
+        </div>
+      </div>
+
+      <!-- centre: config + hangar -->
+      <div class="col">
+        <div class="card">
+          <div class="panel-title">AREA OF OPERATIONS</div>
+          <div id="city-row"></div>
+        </div>
+        <div class="card" id="ctx-panel-wrap">
+          <div id="ctx-panel"></div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="panel-title">HANGAR — SELECT AIRFRAME</div>
+          <div id="hangar-grid"></div>
+        </div>
+        <div class="launch-row">
+          <button class="btn hot" id="btn-launch">▶ &nbsp;LAUNCH FLIGHT</button>
+        </div>
+      </div>
+
+      <!-- right: preview + pilot + boards -->
+      <div class="col col-right">
+        <div class="card">
+          <div id="preview-wrap"><canvas id="preview-canvas"></canvas></div>
+          <div class="spec-block">
+            <div id="spec-name">—</div>
+            <div id="spec-cat"></div>
+            <div id="spec-desc"></div>
+            <div id="spec-rows"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="pilot-head"><span id="pilot-name">—</span><span id="pilot-sub"></span></div>
+          <div id="pilot-stats"></div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="panel-title" id="board-title">LEADERBOARD</div>
+          <div id="board-rows"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FLIGHT ═══ -->
+  <section id="screen-game" class="screen">
+    <div id="map"></div>
+    <canvas id="drone-layer"></canvas>
+    <canvas id="fx"></canvas>
+    <div id="flash"></div>
+
+    <div class="hud">
+      <div id="h-compass"></div>
+      <div class="hud-top">
+        <b id="h-mode">FREE</b><span class="dot"></span>
+        <span id="h-time">00:00</span><span class="dot"></span>
+        <span id="h-cam">CHASE</span>
+      </div>
+
+      <div class="hud-left">
+        <div class="gauge"><i>ALTITUDE</i><b id="h-alt">0</b><small> m</small></div>
+        <div class="gauge"><i>SPEED</i><b id="h-spd">0</b><small> km/h</small></div>
+        <div class="gauge"><i>HEADING</i><b id="h-hdg">000°</b></div>
+      </div>
+
+      <div id="h-objective" style="display:none"></div>
+      <div id="hud-msg"></div>
+
+      <div class="hud-bottom">
+        <div class="meter"><i>BATT</i><div class="track"><div id="h-bat" style="width:100%"></div></div></div>
+        <div class="meter"><i>HULL</i><div class="track"><div id="h-hp" style="width:100%"></div></div></div>
+        <div class="meter" id="h-ammo-row" style="display:none"><i>AMMO</i><div class="track"></div><b id="h-ammo">0</b></div>
+      </div>
+
+      <div id="mp-chat">
+        <div id="mp-chat-log"></div>
+        <input id="mp-chat-input" placeholder="⏎ chat with the arena…" maxlength="200"/>
+      </div>
+
+      <div class="touch">
+        <button id="tc-up">▲</button><button id="tc-yl">⟲</button>
+        <button id="tc-down">▼</button><button id="tc-yr">⟳</button>
+        <button id="tc-fire" style="grid-column:span 2">FIRE</button>
+      </div>
+    </div>
+
+    <!-- pause -->
+    <div class="overlay" id="pause-overlay">
+      <div class="dialog">
+        <h2>FLIGHT PAUSED</h2>
+        <p>Airframe holding position. Take a breath, pilot.</p>
+        <div class="btns">
+          <button class="btn primary" id="btn-resume">RESUME</button>
+          <button class="btn ghost" id="btn-pause-settings">SETTINGS</button>
+          <button class="btn ghost" id="btn-end">END FLIGHT</button>
+          <button class="btn ghost" id="btn-quit">QUIT TO MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- after action -->
+    <div class="overlay" id="screen-end">
+      <div class="dialog">
+        <h2 id="end-title">FLIGHT ENDED</h2>
+        <p id="end-reason"></p>
+        <div id="end-stats"></div>
+        <div class="btns">
+          <button class="btn primary" id="btn-again">FLY AGAIN</button>
+          <button class="btn ghost" id="btn-menu">OPERATIONS MENU</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ SETTINGS ═══ -->
+  <div id="modal-settings">
+    <div class="set-shell">
+      <div class="set-head">
+        <h2>SETTINGS</h2>
+        <button id="set-close" aria-label="Close">✕</button>
+      </div>
+      <div id="set-tabs"></div>
+      <div id="set-body"></div>
+    </div>
+  </div>
+
+  <!-- engines -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.0.36/dist.min.js"
+          onerror="var s=document.createElement('script');s.src='https://unpkg.com/deck.gl@9.0.36/dist.min.js';document.head.appendChild(s)"></script>
+  <script>
+    if ('ontouchstart' in window) document.body.classList.add('touch-device');
+  </script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

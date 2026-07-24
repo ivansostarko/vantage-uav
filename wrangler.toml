@@ -1,0 +1,38 @@
+# ── VANTAGE UAV · Cloudflare Workers configuration ────────────────
+name = "vantage-uav"
+main = "src/worker/index.js"
+compatibility_date = "2026-06-01"
+
+# Static client served from /public via Workers Assets
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/ws/*"]
+
+# D1 SQL database — run `make db-create` then paste database_id
+[[d1_databases]]
+binding = "DB"
+database_name = "vantage_uav"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Durable Object powering realtime multiplayer + racing rooms
+[[durable_objects.bindings]]
+name = "ARENA"
+class_name = "ArenaRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ArenaRoom"]
+
+# Custom domain (configure zone sostarko.me in the dashboard first)
+[[routes]]
+pattern = "uav.sostarko.me"
+custom_domain = true
+
+[vars]
+APP_NAME = "VANTAGE UAV"
+SESSION_TTL_DAYS = "30"
+
+# Secrets (never in this file):
+#   wrangler secret put AUTH_SECRET

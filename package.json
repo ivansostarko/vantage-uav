@@ -1,0 +1,23 @@
+{
+  "name": "vantage-uav",
+  "version": "2.0.0",
+  "description": "VANTAGE UAV — open-source browser UAV flight simulator on real-world 3D maps. Cloudflare Workers + D1.",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/ivansostarko/vantage-uav" },
+  "homepage": "https://uav.sostarko.me",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "bash scripts/db-migrate.sh local",
+    "db:migrate:remote": "bash scripts/db-migrate.sh remote",
+    "db:seed": "bash scripts/db-seed.sh local",
+    "db:seed:remote": "bash scripts/db-seed.sh remote",
+    "check": "bash scripts/check.sh",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
